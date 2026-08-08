@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+scikit-learn
+pandas
+numpy
+opencv-python
+mediapipe
+requests
+yt-dlp
+ffmpeg-python
+kaggle

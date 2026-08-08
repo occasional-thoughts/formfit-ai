@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FormFit AI - Interactive Fitness Trainer</title>
+    <link rel="stylesheet" href="css/styles.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    
+    <!-- MediaPipe Dependencies -->
+    <script src="vendor/mediapipe/camera_utils.js?v=20260408b" defer></script>
+    <script src="vendor/mediapipe/drawing_utils.js?v=20260408b" defer></script>
+    <script src="vendor/mediapipe/pose.js?v=20260408b" defer></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- LEFT PANEL -->
+        <aside class="left-panel">
+            <header>
+                <div class="logo">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+                    <h1>FormFit AI</h1>
+                </div>
+            </header>
+
+            <div class="exercises-container">
+                <h3>Exercises</h3>
+                <div class="exercise-grid" id="exerciseGrid">
+                    <!-- Cards injected via JS -->
+                </div>
+            </div>
+
+            <div class="controls-container">
+                <div class="sensitivity-control">
+                    <label>
+                        <span>Sensitivity</span>
+                        <span id="sensitivityValLabel" class="badge">Medium</span>
+                    </label>
+                    <input type="range" id="sensitivitySlider" min="0" max="2" step="1" value="1">
+                    <div class="slider-marks">
+                        <span>Low</span>
+                        <span>Med</span>
+                        <span>High</span>
+                    </div>
+                </div>
+
+                <div class="ml-controls" style="margin-top: 15px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                    <h4 style="font-size: 0.8rem; text-transform: uppercase; color: var(--primary); margin-bottom: 8px;">ML Pipeline</h4>
+                    <label style="display: flex; gap: 8px; font-size: 0.85rem; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="chkRecordML" style="width:16px; height:16px; accent-color: var(--primary);">
+                        <span>Record Dataset</span>
+                    </label>
+                    <select id="selMlLabel" style="width: 100%; margin-top: 8px; padding: 6px; border-radius: 4px; background: var(--bg-main); color: white; border: 1px solid rgba(255,255,255,0.1); display: none;">
+                        <option value="perfect_form">Perfect Form</option>
+                        <option value="flaring_elbows">Flaring Elbows (Pushup)</option>
+                        <option value="knees_caving">Knees Caving (Squat)</option>
+                        <option value="hips_sagging">Hips Sagging (Core)</option>
+                        <option value="uneven_press">Uneven (Press/Raise)</option>
+                    </select>
+                </div>
+                
+                <button id="toggleCameraBtn" class="btn primary" style="margin-top: 10px;">Start Camera</button>
+            </div>
+        </aside>
+
+        <!-- CENTER AREA -->
+        <main class="center-area">
+            <div class="video-container" id="videoWrapper">
+                <!-- Notifications overlay -->
+                <div id="videoMessageOverlay" class="video-overlay hidden">
+                    <div class="spinner"></div>
+                    <p id="videoMessageText">Loading Camera...</p>
+                </div>
+                
+                <!-- Top HUD -->
+                <div class="hud-top">
+                    <div class="status-indicator">
+                        <span class="dot" id="cameraStatusDot"></span>
+                        <span id="cameraStatusText">Camera Off</span>
+                    </div>
+                    <div class="active-exercise-name" id="hudExerciseName">Select Exercise</div>
+                    <div class="score-ring-container">
+                        <svg class="score-ring" viewBox="0 0 36 36">
+                            <path class="ring-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <path id="hudScoreRing" class="ring-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                            <text id="hudScoreText" x="18" y="20.35" class="ring-text">0%</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Video elements -->
+                <video id="inputVideo" class="input-video" autoplay muted playsinline></video>
+                <canvas id="outputCanvas" class="output-canvas"></canvas>
+
+                <!-- Dynamic Bounding Box overlay -->
+                <div id="boundingBoxUI" class="bounding-box hidden"></div>
+
+                <!-- Bottom HUD -->
+                <div class="hud-bottom">
+                    <div class="rep-counter">
+                        <span class="rep-number" id="hudRepCount">0</span>
+                        <span class="rep-label">REPS</span>
+                    </div>
+                    <div class="phase-bar-container">
+                        <div class="phase-label" id="hudPhaseName">Up Phase</div>
+                        <div class="phase-progress">
+                            <div class="phase-fill" id="hudPhaseFill"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- FPS counter -->
+            <div class="fps-counter" id="fpsCounter">FPS: 0</div>
+            
+        </main>
+
+        <!-- RIGHT PANEL -->
+        <aside class="right-panel">
+            <!-- Active Feedback Card -->
+            <div class="feedback-card" id="feedbackCard">
+                <div class="feedback-header">
+                    <span id="feedbackIcon" class="icon good">✓</span>
+                    <span class="title" id="feedbackTitle">Perfect Form</span>
+                </div>
+                <p id="feedbackInstruction">Keep up the good work!</p>
+                <span class="body-part-label" id="feedbackBodyPart">Whole Body</span>
+            </div>
+
+            <!-- Live Metrics -->
+            <div class="metrics-grid">
+                <div class="metric-box">
+                    <span class="label">Current Score</span>
+                    <span class="value" id="metricScore">--%</span>
+                </div>
+                <div class="metric-box">
+                    <span class="label">Set Reps</span>
+                    <span class="value" id="metricReps">0</span>
+                </div>
+                <div class="metric-box">
+                    <span class="label">Priority Angle</span>
+                    <span class="value" id="metricAngle">--°</span>
+                </div>
+                <div class="metric-box">
+                    <span class="label">Current Streak</span>
+                    <span class="value" id="metricStreak">0</span>
+                </div>
+            </div>
+
+            <!-- History Log -->
+            <div class="history-container">
+                <h4>Recent Feedback</h4>
+                <div class="history-list" id="feedbackHistoryList">
+                    <!-- History items injected via JS -->
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- BOTTOM DASHBOARD -->
+    <div class="bottom-dashboard" id="bottomDashboard">
+        <div class="dashboard-header">
+            <h2>Session Overview</h2>
+            <div class="dashboard-actions">
+                <button id="btnNewSet" class="btn secondary">New Set</button>
+                <button id="btnEndSession" class="btn danger">End Session</button>
+            </div>
+        </div>
+        
+        <div class="dashboard-content">
+            <div class="dashboard-stats">
+                <div class="stat-card">
+                    <span class="label">Total Sets</span>
+                    <span class="value" id="dashSets">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="label">Total Reps</span>
+                    <span class="value" id="dashTotReps">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="label">Avg Form Score</span>
+                    <span class="value" id="dashAvgScore">--%</span>
+                </div>
+                <div class="stat-card">
+                    <span class="label">Best Streak</span>
+                    <span class="value" id="dashBestStreak">0</span>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="formScoreChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application scripts -->
+    <script src="js/utils.js?v=20260409a" defer></script>
+    <script src="js/exercises.js?v=20260409a" defer></script>
+    <script src="js/app.js?v=20260409a" defer></script>
+</body>
+</html>

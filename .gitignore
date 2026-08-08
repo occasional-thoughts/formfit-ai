@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+.venv
+venv/
+ENV/
+
+# Datasets and huge files
+backend/dataset/*.zip
+backend/dataset/**/*.mp4
+backend/dataset/**/*.MOV
+backend/dataset/**/*.avi
+backend/dataset/*.csv
+
+# Ignore the heavy 270MB pose_dataset
+backend/dataset/pose_dataset.csv
+backend/dataset/data.csv
+
+# macOS
+.DS_Store
+
+# Ignore raw/ and generic exercise video folders explicitly
+backend/dataset/raw/
+backend/dataset/push-up/
+backend/dataset/squat/
+backend/dataset/plank/
+backend/dataset/bench\ press/
+backend/dataset/deadlift/
+backend/dataset/barbell\ biceps\ curl/
+backend/dataset/chest\ fly\ machine/
+backend/dataset/decline\ bench\ press/
+backend/dataset/hammer\ curl/
+backend/dataset/hip\ thrust/
+backend/dataset/incline\ bench\ press/
+backend/dataset/lat\ pulldown/
+backend/dataset/lateral\ raise/
+backend/dataset/leg\ extension/
+backend/dataset/leg\ raises/
+backend/dataset/pull\ Up/
+backend/dataset/romanian\ deadlift/
+backend/dataset/russian\ twist/
+backend/dataset/shoulder\ press/
+backend/dataset/t\ bar\ row/
+backend/dataset/tricep\ Pushdown/
+backend/dataset/tricep\ dips/
+
+# Allow our trained model to be checked in (only ~1MB)
+!backend/model/model.pkl
